@@ -28,7 +28,7 @@ export function App() {
   // 未編集の初期状態では検索結果向けの説明的なタイトルを保つ
   const untouched = store.projectName === DEFAULT_PROJECT_NAME && !store.dirty && store.document.isEmpty;
   const title = untouched
-    ? 'Dot16 Studio - 16×16 ピクセルアートエディタ'
+    ? 'Dot16 Studio - x16 ピクセルアート エディタ'
     : `${store.dirty ? '● ' : ''}${store.projectName} - Dot16 Studio`;
   useEffect(() => { document.title = title; }, [title]);
 

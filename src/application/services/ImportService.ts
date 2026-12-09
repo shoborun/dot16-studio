@@ -23,7 +23,6 @@ export interface ImportOptions {
   paletteLink: PaletteLink;
 }
 
-/** 画像を 16×16 に変換して取り込むセッション */
 export class ImportService extends Observable {
   image: LoadedImage | null = null;
   name = '';

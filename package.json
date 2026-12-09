@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Dot16 Studio - 16×16 ピクセルアートエディタ（React + TypeScript / PWA）",
+  "description": "Dot16 Studio - x16 ピクセルアートエディタ（React + TypeScript / PWA）",
   "homepage": "https://shoborun.github.io/dot16-studio/",
   "repository": {
     "type": "git",

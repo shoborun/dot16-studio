@@ -1,6 +1,6 @@
 # Dot16 Studio
 
-ブラウザで使える 16×16 専用のピクセルアートエディタ（React + TypeScript / PWA）。
+ブラウザで使える x16 ピクセルアート エディタ（React + TypeScript / PWA）。
 
 公開 URL: https://shoborun.github.io/dot16-studio/
 

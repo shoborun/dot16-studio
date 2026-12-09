@@ -1,7 +1,7 @@
 {
   "name": "Dot16 Studio",
   "short_name": "Dot16",
-  "description": "16×16 ピクセルアートエディタ",
+  "description": "x16 ピクセルアート エディタ",
   "lang": "ja",
   "id": "./",
   "start_url": "./",
