@@ -83,7 +83,7 @@ export class SaveService {
       if (req.project) {
         const bytes = await this.project.encode();
         if (!bytes) return;
-        const res = await this.files.saveAs('project', bytes, this.project.projectFileName);
+        const res = await this.files.saveAs('project', bytes, this.project.projectFileName());
         if (!this.apply('project', res)) return;
       } else {
         this.project.setTarget('project', null);
@@ -113,7 +113,7 @@ export class SaveService {
     }
   }
 
-  /** 画像全体（16×16）をクリップボードへ */
+  /** 画像全体（x16）をクリップボードへ */
   async copyImage(): Promise<void> {
     this.project.settle();
     await this.writeClipboard(await this.rasterizer.encodePng(this.store.document.flatten(), QUICK_IMAGE_SIZE), '画像');

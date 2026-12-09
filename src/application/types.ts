@@ -67,7 +67,7 @@ export interface FloatingPaste {
 }
 
 export type ModalKind = 'import' | 'export' | 'shortcuts' | 'confirm' | 'save';
-/** 保存ダイアログの開き方: shortcut は Ctrl+S（画像は常に 16×16）、menu はサイズを選べる */
+/** 保存ダイアログの開き方: shortcut は Ctrl+S（画像は常に x16）、menu はサイズを選べる */
 export type SaveDialogMode = 'shortcut' | 'menu';
 export type AdjustPanelKind = 'hsl' | 'aa' | 'gradient';
 

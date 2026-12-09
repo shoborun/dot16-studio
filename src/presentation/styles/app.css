@@ -527,3 +527,5 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .boot h1 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
 .boot ul { margin: 12px 0 12px 18px; }
 .boot-note { font-size: 11px; }
+.text-input { height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; user-select: text; }
+.text-input:focus { outline: none; border-color: var(--accent); }

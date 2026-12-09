@@ -50,18 +50,24 @@ export class ProjectService {
     this.store.notify();
   }
 
-  /** ファイル名に使えない文字を除いたプロジェクト名 */
-  get projectFileName(): string {
-    return `${this.fileBaseName}.${this.codec.extension}`;
+  /** name を省略すると現在のプロジェクト名から作る（ダイアログの入力途中のプレビューにも使う） */
+  projectFileName(name?: string): string {
+    return `${this.fileBase(name)}.${this.codec.extension}`;
   }
 
-  /** 等倍(16×16)はそのままテクスチャとして使えるよう、プロジェクト名だけのファイル名にする */
-  imageFileName(size: number): string {
-    return size === 16 ? `${this.fileBaseName}.png` : `${this.fileBaseName}_${size}x${size}.png`;
+  /** x16 はそのままテクスチャとして使えるようプロジェクト名だけ、それ以外は _x64 のようにサイズを付ける */
+  imageFileName(size: number, name?: string): string {
+    const base = this.fileBase(name);
+    return size === 16 ? `${base}.png` : `${base}_x${size}.png`;
   }
 
   get fileBaseName(): string {
-    const cleaned = this.store.projectName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim();
+    return this.fileBase();
+  }
+
+  /** ファイル名に使えない文字を除いたプロジェクト名 */
+  private fileBase(name = this.store.projectName): string {
+    const cleaned = (name.trim() || DEFAULT_PROJECT_NAME).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim();
     return cleaned || 'dot16';
   }
 
@@ -136,7 +142,7 @@ export class ProjectService {
     try {
       const blob = await this.rasterizer.encodePng(this.store.document.flatten(), size);
       this.saver.save(blob, this.imageFileName(size));
-      this.notifier.show(`透過PNG (${size}×${size}) を書き出しました`);
+      this.notifier.show(`透過PNG（x${size}）を書き出しました`);
     } catch {
       this.notifier.show('PNGの書き出しに失敗しました');
     }

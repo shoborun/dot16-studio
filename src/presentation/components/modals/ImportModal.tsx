@@ -43,7 +43,7 @@ export function ImportModal() {
 
   return (
     <Modal
-      title="画像から開く（16×16 変換）"
+      title="画像から開く（x16 に変換）"
       size="lg"
       onClose={() => importer.close()}
       footer={
@@ -62,7 +62,7 @@ export function ImportModal() {
             <div className="import-orig checker-sm"><img src={img.url} alt="元画像" /></div>
           </div>
           <div className="card">
-            <div className="card-head"><span>変換後 16×16</span><span className="mono muted">{importer.resultColors.length}色</span></div>
+            <div className="card-head"><span>変換後 x16</span><span className="mono muted">{importer.resultColors.length}色</span></div>
             <div className="import-result checker">
               <PixelCanvas buffer={importer.result} resolution={144} />
             </div>
