@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dot16 Studio - 16×16 ピクセルアートエディタ</title>
+    <meta name="description" content="Dot16 Studio は、ブラウザで使える 16×16 専用のピクセルアートエディタです。レイヤー、ミラー描画、均等直線、カラーランプ生成、グラデーション色彩変更、透過PNG書き出しに対応。Minecraft のアイテムやブロックのテクスチャ制作に。インストールしてオフラインでも使えます。" />
+    <meta name="keywords" content="ピクセルアート,ドット絵,16x16,テクスチャ,エディタ,Minecraft,アイテムアイコン,PWA" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://shoborun.github.io/dot16-studio/" />
+    <!-- google-site-verification -->
+
+    <!-- OGP / SNS -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dot16 Studio" />
+    <meta property="og:title" content="Dot16 Studio - 16×16 ピクセルアートエディタ" />
+    <meta property="og:description" content="ブラウザで使える 16×16 専用ピクセルアートエディタ。Minecraft のアイテム・ブロックのテクスチャ制作に。" />
+    <meta property="og:url" content="https://shoborun.github.io/dot16-studio/" />
+    <meta property="og:image" content="https://shoborun.github.io/dot16-studio/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Dot16 Studio - 16×16 ピクセルアートエディタ" />
+    <meta name="twitter:description" content="ブラウザで使える 16×16 専用ピクセルアートエディタ。" />
+    <meta name="twitter:image" content="https://shoborun.github.io/dot16-studio/og-image.png" />
+
+    <!-- PWA -->
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="application-name" content="Dot16 Studio" />
+    <meta name="apple-mobile-web-app-title" content="Dot16" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- 構造化データ -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Dot16 Studio",
+        "url": "https://shoborun.github.io/dot16-studio/",
+        "description": "ブラウザで使える 16×16 専用のピクセルアートエディタ。",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+        "browserRequirements": "Requires JavaScript. Google Chrome / Microsoft Edge 推奨",
+        "inLanguage": "ja",
+        "image": "https://shoborun.github.io/dot16-studio/og-image.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+        "author": { "@type": "Person", "name": "shoborun" }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- アプリ起動までの間と、検索エンジン向けの説明（起動すると置き換わります） -->
+      <main class="boot">
+        <h1>Dot16 Studio</h1>
+        <p>ブラウザで使える 16×16 専用のピクセルアートエディタです。</p>
+        <ul>
+          <li>レイヤー（最大 4 枚）・ミラー描画・均等直線・正方形ペン（1〜8px）</li>
+          <li>HSV ピッカー・パレット・カラーランプ生成・明度プレビュー</li>
+          <li>色相・彩度・明度 / グラデーション色彩変更 / オートアンチエイリアシング</li>
+          <li>プロジェクト（.d16）と透過PNGの上書き保存、クリップボードへのコピー</li>
+          <li>インストールしてオフラインでも利用可能（PWA）</li>
+        </ul>
+        <noscript><p>このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+        <p class="boot-note">Minecraft は Mojang Studios の商標です。Dot16 Studio は非公式のツールです。</p>
+      </main>
+    </div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

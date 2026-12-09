@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shoborun.github.io/dot16-studio/sitemap.xml
