@@ -114,16 +114,24 @@ export class AdjustmentService {
     this.patchGradient({ stops: this.gradient.stops.map(s => (s.id === id ? { ...s, color: hex } : s)) });
   }
 
+  /**
+   * 色の順番を入れ替える。位置は番号に属するので動かさず、色だけが番号の間で移動する。
+   */
   moveStopOrder(from: number, to: number): void {
-    const list = [...this.gradient.stops];
-    if (from < 0 || from >= list.length || from === to) return;
-    const [item] = list.splice(from, 1);
-    list.splice(Math.max(0, Math.min(to, list.length)), 0, item);
-    this.patchGradient({ stops: list });
+    const stops = this.gradient.stops;
+    if (from < 0 || from >= stops.length || from === to) return;
+    const target = Math.max(0, Math.min(to, stops.length - 1));
+    const colors = stops.map(s => s.color);
+    const [moved] = colors.splice(from, 1);
+    colors.splice(target, 0, moved);
+    const next = stops.map((s, i) => ({ ...s, color: colors[i] }));
+    this.patchGradient({ stops: next, selectedId: next[target].id });
   }
 
+  /** 色の順番を反転（位置はそのまま） */
   reverseStops(): void {
-    this.patchGradient({ stops: [...this.gradient.stops].reverse() });
+    const colors = this.gradient.stops.map(s => s.color).reverse();
+    this.patchGradient({ stops: this.gradient.stops.map((s, i) => ({ ...s, color: colors[i] })) });
   }
 
   /** キャンバス上の操作（points: 点の追加・移動 / linear: 方向の指定） */

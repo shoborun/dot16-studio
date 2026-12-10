@@ -162,6 +162,34 @@ export class CanvasInteraction {
     }
   }
 
+  /**
+   * 操作を途中でやめる（2 本指の操作に切り替わったときなど）。
+   * 描きかけの線は取り消し、範囲選択はなかったことにする。
+   */
+  abort(): void {
+    const s = this.store;
+    const mode = this.mode;
+    this.mode = null;
+    if (mode === 'draw') {
+      const doc = s.history.current();
+      if (doc) s.document = doc;
+    } else if (mode === 'line') {
+      s.shapePreview = null;
+    } else if (mode === 'select' && !this.moved) {
+      s.selection = null;
+    } else if (mode === 'gradient') {
+      this.adjust.gradientPointerUp();
+    }
+    s.statusExtra = '';
+    s.notify();
+  }
+
+  /** 結果を残したまま操作を終える（長押しでメニューを出したときなど） */
+  release(): void {
+    if (this.mode === 'gradient') this.adjust.gradientPointerUp();
+    this.mode = null;
+  }
+
   /** ダブルクリック: マウスツールではつながった同じ色の範囲を選択 */
   doubleClick(p: Point): void {
     if (this.store.tool !== 'move' || this.store.adjustPanel === 'gradient') return;

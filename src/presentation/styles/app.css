@@ -128,13 +128,11 @@ button.danger-solid:hover:not(:disabled) { background: #b03333; }
 .topbar-right { justify-content: flex-end; }
 .topbar-sep, .header-sep, .status-sep { width: 1px; height: 14px; background: var(--border-strong); margin: 0 4px; flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 6px; padding-right: 8px; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
-.brand-mark { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; width: 14px; height: 14px; }
-.brand-mark i { background: var(--accent); }
-.brand-mark i:nth-child(2), .brand-mark i:nth-child(3) { background: var(--border-strong); }
+.brand-mark { width: 16px; height: 16px; image-rendering: pixelated; }
 
 .menubar { display: flex; align-items: center; }
 .menu-wrap { position: relative; }
-.menu-trigger { height: 26px; padding: 0 9px; border: none; background: transparent; }
+.menu-trigger { height: 26px; padding: 0 9px; border: none; background: transparent; white-space: nowrap; }
 .menu-trigger:hover:not(:disabled), .menu-wrap.open .menu-trigger { background: var(--surface-3); }
 .menu-dropdown {
   position: absolute;
@@ -378,6 +376,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .stop-swatch { position: relative; width: 22px; height: 22px; border: 1px solid rgba(0, 0, 0, 0.3); cursor: pointer; }
 .stop-swatch.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
 .stop-swatch.drop { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.stop-swatch.dragging { opacity: 0.4; }
 .stop-index { position: absolute; right: -4px; bottom: -4px; min-width: 12px; height: 12px; padding: 0 2px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 8.5px; font-weight: 700; line-height: 10px; text-align: center; }
 .stop-add { width: 22px; height: 22px; padding: 0; border-style: dashed; color: var(--text-muted); }
 .stop-detail { display: flex; align-items: center; gap: 4px; }
@@ -494,11 +493,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 ::-webkit-scrollbar-thumb { background: #cfd3d8; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-@media (max-width: 900px) {
-  .workspace { grid-template-columns: 196px minmax(0, 1fr) 232px; }
-  .zoom-control input[type="range"] { width: 70px; }
-  .import-grid { grid-template-columns: 1fr; }
-}
+
 .dirty-mark { font-size: 10px; color: var(--text-muted); margin-left: 2px; }
 
 /* 選択範囲の右クリックメニュー */
@@ -529,3 +524,117 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 .boot-note { font-size: 11px; }
 .text-input { height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; user-select: text; }
 .text-input:focus { outline: none; border-color: var(--accent); }
+
+/* =========================================================
+   レスポンシブ
+   ・1100px 以上: 3 列（左: プレビュー/レイヤー、中央: キャンバス、右: ツール/カラー）
+   ・641〜1099px（タブレット）: 左パネルは引き出し式
+   ・640px 以下（スマホの簡易表示）: 左右とも引き出し式、下部にツールバー
+   ========================================================= */
+:root { --mobile-bar-h: 48px; }
+.drawer-toggle, .drawer-backdrop, .mobile-toolbar, .mobile-notice { display: none; }
+
+@media (max-width: 1099px) {
+  .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .workspace { grid-template-columns: minmax(0, 1fr) 244px; }
+  .sidebar-left {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: 260px;
+    display: none;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.12);
+  }
+  .drawer-left .sidebar-left { display: flex; }
+  .drawer-toggle { display: inline-flex; }
+  .drawer-left .drawer-backdrop, .drawer-right .drawer-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: rgba(20, 24, 30, 0.25);
+  }
+  .zoom-control input[type="range"] { width: 72px; }
+}
+
+@media (max-width: 900px) {
+  .brand-text { display: none; }
+  .import-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; padding: 0 4px; gap: 4px; }
+  .project-name, .zoom-control, .topbar-sep, .brand { display: none; }
+  .menubar { overflow-x: auto; scrollbar-width: none; }
+  .menu-trigger { padding: 0 7px; }
+  .menu-dropdown { position: fixed; left: 4px; right: 4px; top: calc(var(--topbar-h) + 2px); min-width: 0; max-height: calc(100vh - var(--topbar-h) - 12px); overflow-y: auto; }
+
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .sidebar-left, .sidebar-right {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: var(--mobile-bar-h);
+    z-index: 60;
+    width: min(320px, 88vw);
+    display: none;
+  }
+  .sidebar-left { left: 0; }
+  .sidebar-right { right: 0; box-shadow: -2px 0 10px rgba(0, 0, 0, 0.12); }
+  .drawer-left .sidebar-left, .drawer-right .sidebar-right { display: flex; }
+  .drawer-left .drawer-backdrop, .drawer-right .drawer-backdrop { bottom: var(--mobile-bar-h); }
+  /* ツールは下部ツールバーにあるので、引き出しにはペンの太さだけ残す */
+  .sidebar-right .tool-grid { display: none; }
+
+  .statusbar { display: none; }
+  .mobile-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: var(--mobile-bar-h);
+    min-height: var(--mobile-bar-h);
+    padding: 0 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--border-strong);
+  }
+  .mobile-toolbar .tool-btn { flex: 1; height: 38px; }
+  .mobile-sep { width: 1px; height: 24px; margin: 0 4px; background: var(--border-strong); }
+  .mobile-color { width: 34px; height: 30px; flex-shrink: 0; border: 1px solid var(--border-strong); }
+  .mobile-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 4;
+    padding: 6px 4px 6px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+  }
+  .mobile-notice span { flex: 1; }
+  .modal-backdrop { padding: 8px; align-items: flex-start; }
+  .context-menu { min-width: 0; max-width: calc(100vw - 8px); }
+}
+
+/* 指で操作する端末: 押しやすい大きさに */
+@media (pointer: coarse) {
+  body { touch-action: manipulation; }
+  .menu-item { height: 34px; }
+  .icon-btn { width: 30px; height: 30px; }
+  .tool-btn { height: 38px; }
+  .layer-item { height: 40px; }
+  .seg-btn { height: 30px; }
+  .small-btn { height: 32px; }
+  .chip { height: 26px; }
+  .layer-toolbar button { height: 30px; }
+  .layer-toolbar .square { width: 30px; }
+  input[type="range"] { height: 24px; }
+  input[type="range"]::-webkit-slider-thumb { width: 14px; height: 18px; margin-top: -8px; }
+}

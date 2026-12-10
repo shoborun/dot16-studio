@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
+import { GradientRecolor } from '../../domain/adjust/GradientRecolor';
 import { GRID } from '../../domain/constants';
 import type { Point } from '../../domain/geometry/Geometry';
 import { DND, hasType } from '../dnd';
 import { useEditor } from '../EditorContext';
 import { Icon } from '../icons';
 import { CanvasRenderer, type CanvasLayout } from '../rendering/CanvasRenderer';
+import { MobileNotice } from './MobileNotice';
 import { SelectionMenu } from './SelectionMenu';
 
 const cssVar = (name: string, fallback: string) =>
@@ -84,7 +86,9 @@ export function CanvasStage() {
       showGrid: store.view.showGrid,
       showGuide: store.view.showGuide,
       accent: cssVar('--accent', '#555555'),
-      gradient: store.adjustPanel === 'gradient' ? app.adjust.gradient : null,
+      gradient: store.adjustPanel === 'gradient'
+        ? { ...app.adjust.gradient, links: GradientRecolor.areaLinks(app.adjust.gradient.stops) }
+        : null,
       brush: brushRect()
     }, l);
   };
@@ -131,6 +135,21 @@ export function CanvasStage() {
     return [Math.max(0, Math.min(GRID - 1, x)), Math.max(0, Math.min(GRID - 1, y))];
   };
 
+  // ---------- タッチ操作（2 本指で拡大・移動、長押しで選択範囲メニュー） ----------
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ dist: number; mx: number; my: number } | null>(null);
+  const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
+
+  const cancelLongPress = () => {
+    if (longPress.current) window.clearTimeout(longPress.current.timer);
+    longPress.current = null;
+  };
+
+  const gestureState = () => {
+    const [a, b] = [...touches.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+
   const onPointerDown = (e: RPointerEvent<HTMLCanvasElement>) => {
     // ホイールクリック長押しでつかんで移動
     if (e.button === 1) {
@@ -140,12 +159,37 @@ export function CanvasStage() {
       setPanning(true);
       return;
     }
+    if (e.pointerType === 'touch') {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size === 2) {
+        // 2 本目の指: 描きかけをやめて拡大・移動に切り替える
+        cancelLongPress();
+        if (interaction.busy) interaction.abort();
+        gesture.current = gestureState();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (touches.current.size > 2 || gesture.current) return;
+    }
     if (e.button !== 0) return;
     const inside = cellOf(e.clientX, e.clientY, false);
     // マウスツールは絵の外から押し始めても範囲選択できる
     if (!inside && store.tool !== 'move') return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    // タッチ・ペンで選択範囲を長押しするとメニュー
+    if (e.pointerType !== 'mouse' && interaction.hasSelectionAt(inside)) {
+      const x = e.clientX;
+      const y = e.clientY;
+      longPress.current = {
+        x, y,
+        timer: window.setTimeout(() => {
+          longPress.current = null;
+          interaction.release();
+          setMenu({ x, y });
+        }, 550)
+      };
+    }
     interaction.pointerDown(inside ?? cellOf(e.clientX, e.clientY, true)!, !inside);
   };
 
@@ -156,9 +200,25 @@ export function CanvasStage() {
       panRef.current = { x: e.clientX, y: e.clientY };
       return;
     }
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const g = gesture.current;
+      if (g && touches.current.size >= 2) {
+        const now = gestureState();
+        const r = viewportRef.current!.getBoundingClientRect();
+        const anchor = { x: now.mx - r.left - r.width / 2, y: now.my - r.top - r.height / 2 };
+        if (g.dist > 0) view.zoomTo(store.viewport.zoom * (now.dist / g.dist), anchor);
+        view.panBy(now.mx - g.mx, now.my - g.my);
+        gesture.current = now;
+        return;
+      }
+      if (gesture.current) return;
+    }
+    const lp = longPress.current;
+    if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) cancelLongPress();
     if (interaction.busy) {
       interaction.pointerMove(cellOf(e.clientX, e.clientY, true)!);
-    } else {
+    } else if (e.pointerType === 'mouse') {
       interaction.hover(cellOf(e.clientX, e.clientY, false));
     }
   };
@@ -169,7 +229,18 @@ export function CanvasStage() {
       setPanning(false);
       return;
     }
+    cancelLongPress();
+    if (e.pointerType === 'touch') {
+      touches.current.delete(e.pointerId);
+      if (gesture.current) {
+        // すべての指が離れるまで描画には戻らない
+        if (touches.current.size === 0) gesture.current = null;
+        else if (touches.current.size === 1) gesture.current = null;
+        return;
+      }
+    }
     interaction.pointerUp();
+    if (e.pointerType !== 'mouse') interaction.hover(null);
   };
 
   const onDragOver = (e: DragEvent) => {
@@ -248,6 +319,7 @@ export function CanvasStage() {
             }}
           />
         )}
+        <MobileNotice />
         {menu && <SelectionMenu x={menu.x} y={menu.y} onClose={closeMenu} />}
         {fileOver && <div className="drop-overlay">ドロップして開く（画像 / .d16）</div>}
       </div>

@@ -1,114 +1,144 @@
-# Dot16 Studio
+<p align="center">
+  <img src="public/og-image.png" alt="Dot16 Studio - x16 PixelArt Editor" width="720" />
+</p>
 
-ブラウザで使える x16 ピクセルアート エディタ（React + TypeScript / PWA）。
+<p align="center">
+  <b>ブラウザで使える無料の x16 ピクセルアート エディタ</b><br />
+  A free x16 pixel art editor that runs in your browser.
+</p>
 
-公開 URL: https://shoborun.github.io/dot16-studio/
+<p align="center">
+  <a href="https://shoborun.github.io/dot16-studio/"><b>▶ Dot16 Studio を開く / Open Dot16 Studio</b></a>
+</p>
 
-## 開発
+<p align="center">
+  <a href="#日本語">日本語</a> ・ <a href="#english">English</a>
+</p>
 
-```bash
-npm install
-npm run dev       # 開発サーバー
-npm run build     # 型チェック + 本番ビルド（dist/）
-npm run preview   # ビルド結果を確認
-```
+---
 
-## GitHub Pages で公開する
+## 日本語
 
-1. GitHub に `shoborun/dot16-studio` リポジトリを作り、このフォルダを `main` ブランチに push する
-   （`package-lock.json` も一緒にコミットしてください。自動ビルドで使います）
-2. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする
-3. `main` に push するたびに `.github/workflows/deploy.yml` が自動でビルドして公開します
-   （進行状況は **Actions** タブで確認できます）
+Dot16 Studio は、16×16 のドット絵（ピクセルアート）を描くためのウェブアプリです。
+アイテムアイコンやブロックのテクスチャのような小さな絵を、すばやく・きれいに仕上げることに特化しています。
 
-公開後は Chrome のアドレスバー右側の「インストール」アイコンからアプリとしてインストールでき、オフラインでも起動します。
-Service Worker のキャッシュ名はビルドごとに自動で変わるため、更新は次回起動時に反映されます。
+- **無料・登録不要・インストール不要** — ページを開けばすぐに使えます
+- **アプリとしてインストール可能** — 一度開けばオフラインでも動きます（PWA）
+- **データは手元に** — 描いた絵はブラウザの中にだけ保存され、サーバーには送られません
 
-## Google Search Console に登録する
+### できること
 
-1. [Search Console](https://search.google.com/search-console) で **URL プレフィックス** に
-   `https://shoborun.github.io/dot16-studio/` を入力
-2. 確認方法で **HTML タグ** を選び、表示された `<meta name="google-site-verification" content="……">` をコピー
-3. GitHub のリポジトリで **Settings → Secrets and variables → Actions → Variables → New repository variable**
-   - Name: `GOOGLE_SITE_VERIFICATION`
-   - Value: コピーしたタグ全体、または `content` の値だけ
-4. **Actions** タブで最新のワークフローを再実行（または何か push）し、公開が終わったら Search Console で **確認**
-5. 確認後、Search Console の **サイトマップ** に `sitemap.xml` を送信
-
-検索・SNS 向けに、タイトル・説明文・canonical・OGP 画像（`public/og-image.png`）・構造化データ（WebApplication）・
-`robots.txt`・`sitemap.xml` を設定済みです。
-
-## 構成（レイヤードアーキテクチャ）
-
-依存の向きは `presentation → application → domain`、`infrastructure → application(ports) / domain` です。
-
-```
-src/
-├─ domain/            # 純粋なモデルとアルゴリズム（ブラウザ API に依存しない）
-│  ├─ color/          # Color: HEX/RGB/HSL 変換
-│  ├─ pixel/          # PixelBuffer, Compositor(合成), PixelTransform(移動/反転/回転)
-│  ├─ drawing/        # ShapeGeometry(均等直線/矩形/ミラー), FloodFill
-│  ├─ adjust/         # ColorAdjust(HSL/グレー/反転), AutoAntiAlias, ColorReduction(減色)
-│  ├─ palette/        # Palette(不変オブジェクト) とプリセット
-│  └─ document/       # Layer, PixelDocument(レイヤー集合の集約)
-├─ application/       # ユースケースと状態
-│  ├─ EditorStore     # 状態 + 変更通知（自作の Observable）
-│  ├─ History         # 64 段の Undo/Redo
-│  ├─ ports.ts        # 外部への契約（保存・ファイル・画像処理）
-│  ├─ services/       # Document / CanvasInteraction / Clipboard / Adjustment /
-│  │                  # Palette / Project / Import / Shortcut / View / ActionDispatcher
-│  └─ EditorApp       # サービスをまとめたファサード
-├─ infrastructure/    # ports の実装
-│  ├─ persistence/    # .d16 バイナリ形式, localStorage 自動保存
-│  ├─ io/             # ファイル保存/選択, Canvas による画像変換・PNG 化
-│  └─ pwa/            # Service Worker 登録
-├─ presentation/      # React コンポーネント（useSyncExternalStore でストアを購読）
-├─ container.ts       # コンポジションルート（依存の注入）
-└─ main.tsx
-```
-
-## プロジェクトファイル (.d16)
-
-`D16Z` + deflate 圧縮した `[メタ長][メタ JSON][レイヤーごとの RGBA 1024 byte]`。
-メタにレイヤー名・表示状態・不透明度・アクティブレイヤー・パレット・使用色履歴を保持します。
-
-## 主な操作
-
-| 操作 | 方法 |
+| | |
 | --- | --- |
-| レイヤー名の変更 | レイヤーをダブルクリック（Enter で確定 / Esc で取消） |
-| レイヤーの並べ替え | レイヤーをドラッグ＆ドロップ |
-| パレットの並べ替え | 色をドラッグ＆ドロップ |
-| ドロップで塗りつぶし | パレット（または使用色の履歴）の色をキャンバスへドロップ |
-| スポイト | Alt を押しながらクリック |
-| 選択解除 | キャンバスを右クリック |
-| アクセントの濃さ | 表示 → アクセントの濃さ |
-| プロジェクト名 | メニューバー中央の名前をクリックして入力（保存・PNG のファイル名になります） |
-| 保存（Ctrl+S） | 初回は「プロジェクト(.d16)」「画像(.png)」をチェックで選んで保存。以後の Ctrl+S は選んだファイルにまとめて上書き（画像は常に x16）。リロード後も保存先を覚えています |
-| 名前を付けて保存（Ctrl+Shift+S） | 同じダイアログで保存先を選び直す。プロジェクト名の変更と、画像サイズ x16 / x64 / x128 の選択もここでできます |
-| 未保存の印 | 変更があるとプロジェクト名の横とタブ名に ● |
-| エクスポート | ファイル → エクスポート → PNG（ダウンロード）/ クリップボードにコピー（Ctrl+Shift+C、x16） |
-| 選択範囲の右クリック | コピー・切り取り・貼り付け・削除 / 左右反転・上下反転・90°回転 / 色調補正 / PNG としてコピー / 選択解除 |
-| マウスツール（V） | ドラッグで範囲選択 → 選択範囲をドラッグで移動。クリックで選択解除、ダブルクリックでつながった同じ色を選択 |
-| 選択範囲の操作 | 矢印キーで 1px 移動 / Enter で確定 / Esc で取消 / Delete で消去 / Ctrl+A ですべて選択 |
-| 拡大・縮小 | キャンバス上でホイール（マウス位置が中心）、またはメニューバー右の拡大率バー。Ctrl+0 でウィンドウに合わせる |
-| キャンバスの移動 | ホイールクリックを押したままドラッグ |
-| 色の選択 | カラー欄のピッカー（四角で彩度・明度、下のバーで色相） |
-| レイヤーをすべて削除 | 最後の 1 枚も削除でき、キャンバスは非表示になります（最大 4 枚） |
-| ペンの太さ（1〜8px・正方形） | ツール欄のスライダー、または [ / ] キー |
-| パレットへの自動追加 | ペン・バケツ・直線・矩形でパレットに無い色を使うと自動で追加（カスタムに切替） |
-| カラーランプ | カラー欄。現在の色を中間色に、影（青寄り）とハイライト（黄寄り）を生成 |
-| 明度プレビュー | プレビュー欄の「明度」で白黒表示 |
-| ミラー描画・レイヤー変形 | ツール メニュー（Shift+H / Shift+V、Shift+矢印キーでも可） |
-| グラデーション色彩変更 | 画像 → グラデーション色彩変更（下記） |
+| 描画 | ペン（1〜8px の正方形）・消しゴム・バケツ・スポイト・均等直線（段差がそろった斜め線）・左右/上下ミラー |
+| 選択 | マウスツールでドラッグして範囲選択 → そのままドラッグで移動。反転・90° 回転・コピー・切り取り |
+| レイヤー | 最大 4 枚。名前の変更、ドラッグで並べ替え、不透明度、下と結合 |
+| 色 | HSV ピッカー、パレット（プリセット・画像から抽出・使った色を自動追加）、使用色の履歴 |
+| カラーランプ | 1 色から、影は青寄り・ハイライトは黄寄りに色相をずらした段階色を作成 |
+| 色調補正 | 色相・彩度・明度 / グラデーション色彩変更 / オートアンチエイリアシング / グレースケール / 階調反転 |
+| 確認 | 等倍・3×3 タイル・明度（白黒）プレビュー、ピクセルグリッド、中央 8×8 ガイド |
+| 保存 | プロジェクト（.d16）と透過 PNG を同時に保存、Ctrl+S で上書き。PNG は x16 / x64 / x128、クリップボードへのコピーも可 |
+| 読み込み | 画像を x16 に変換して取り込み（リサイズ方式・減色・二値化） |
 
-## グラデーション色彩変更
+### グラデーション色彩変更
 
-アクティブレイヤーの描いてあるピクセル（選択範囲があればその中だけ）の **明暗はそのままに、色相と彩度だけ** をグラデーションに置き換えます。
-宝石やクリスタルを、影やハイライトを残したまま 青→緑→黄 のように色付けする用途を想定しています。
+描いた絵の **明暗（影やハイライト）はそのままに、色味だけ** をグラデーションに置き換えます。
+宝石やクリスタルを「青 → 緑 → 黄」のように色付けしたいときに便利です。
 
-- **点で補間**: キャンバスをクリックして色の点を置き、ドラッグで動かします。点と点の間がなめらかにつながります。
-- **直線方向**: キャンバス上をドラッグした方向に、色を並び順どおりに配置します。
-- **明るさ**: 暗い部分から明るい部分へ順に色を割り当てます（グラデーションマップ）。
+- **エリア**: キャンバスをクリックして色の点を置くと、点どうしを結んだ面の中で色がなめらかにつながります
+- **直線方向**: ドラッグした方向に、色を番号順に並べます
+- **明るさ**: 暗い部分から明るい部分へ、色を番号順に割り当てます
 
-色の点にはパレットの色をドロップして色を変えられます。直線方向と明るさのモードでは、点をドラッグして並び順を変えられます。真っ白・真っ黒のピクセルは明暗を保つため、色が乗りません。
+色の順番はドラッグで入れ替えられます（点の位置は番号に固定され、色だけが入れ替わります）。
+
+### 主なショートカット
+
+| 操作 | キー |
+| --- | --- |
+| マウス / ペン / 消しゴム / バケツ / スポイト / 直線 | V / B / E / G / I / L |
+| ペンを太く / 細く | ] / [ |
+| 元に戻す / やり直し | Ctrl+Z / Ctrl+Y |
+| 上書き保存 / 名前を付けて保存 | Ctrl+S / Ctrl+Shift+S |
+| すべて選択 / 選択範囲を消去 / 選択解除 | Ctrl+A / Delete / Ctrl+D |
+| コピー / 切り取り / 貼り付け | Ctrl+C / Ctrl+X / Ctrl+V |
+| 画像をクリップボードにコピー | Ctrl+Shift+C |
+| ウィンドウに合わせる | Ctrl+0 |
+| スポイト（一時的に） | Alt を押しながらクリック |
+
+ショートカットは「表示 → ショートカット設定」で自由に変更できます。
+拡大・縮小はマウスホイール、移動はホイールクリックのままドラッグ（タッチ操作では 2 本指）です。
+
+### 対応環境
+
+- **PC**: Windows / Mac / Chromebook / Linux（Google Chrome・Microsoft Edge 推奨）
+- **タブレット**: iPad / Android タブレット（2 本指で拡大・移動、長押しで選択範囲メニュー）
+- **スマートフォン**: 簡易表示で利用できます（PC・タブレットでの利用をおすすめします）
+
+上書き保存は Chrome・Edge で利用できます。それ以外のブラウザでは、保存はダウンロードになります。
+
+### アプリとしてインストールする
+
+Chrome / Edge でページを開き、アドレスバー右側の「インストール」アイコンを押します。
+iPad では Safari の共有メニューから「ホーム画面に追加」を選びます。
+
+### プライバシー
+
+- 描いた絵・パレット・設定は、お使いのブラウザの中（localStorage / IndexedDB）にだけ保存されます
+- 閲覧数の集計に [GoatCounter](https://www.goatcounter.com/) を使っています。Cookie は使わず、個人を特定する情報は収集しません
+
+### ライセンス
+
+Copyright (c) 2026 shoborun. All rights reserved.
+
+---
+
+## English
+
+Dot16 Studio is a web app for drawing 16×16 pixel art.
+It is built for small pieces such as item icons and block textures, so you can finish them quickly and cleanly.
+
+- **Free, no sign-up, nothing to install** — just open the page
+- **Installable as an app** — works offline once opened (PWA)
+- **Your data stays with you** — artwork is stored only in your browser and is never sent to a server
+
+### Features
+
+| | |
+| --- | --- |
+| Drawing | Pen (1–8 px square), eraser, bucket, eyedropper, even-step line, horizontal/vertical mirroring |
+| Selection | Drag with the mouse tool to select, then drag to move. Flip, rotate 90°, copy, cut |
+| Layers | Up to 4. Rename, drag to reorder, opacity, merge down |
+| Color | HSV picker, palettes (presets, extract from image, auto-add used colors), recent colors |
+| Color ramp | Build shades from one color — shadows shift toward blue, highlights toward yellow |
+| Adjustments | Hue/Saturation/Lightness, gradient recolor, auto anti-aliasing, grayscale, invert |
+| Preview | 1:1, 3×3 tiling, value (grayscale) preview, pixel grid, center 8×8 guide |
+| Saving | Save the project (.d16) and a transparent PNG together; Ctrl+S overwrites. PNG at x16 / x64 / x128, or copy to clipboard |
+| Import | Convert any image to x16 (fit modes, color reduction, alpha threshold) |
+
+### Gradient recolor
+
+Replaces only the **hue and saturation** of your artwork while **keeping its shading**,
+which is handy for coloring gems or crystals like "blue → green → yellow".
+
+- **Area**: click to place color points; colors blend across the triangles that connect the points
+- **Linear**: drag a direction; colors are laid out in number order
+- **Luminance**: colors are mapped from dark to light in number order
+
+Drag a color to change the order (point positions stay with their numbers; only the colors move).
+
+### Supported environments
+
+- **PC**: Windows / Mac / Chromebook / Linux (Google Chrome or Microsoft Edge recommended)
+- **Tablet**: iPad / Android tablets (two-finger zoom and pan, long-press for the selection menu)
+- **Smartphone**: simplified layout (PC or tablet recommended)
+
+Saving over an existing file requires Chrome or Edge; other browsers download the file instead.
+
+### Privacy
+
+- Artwork, palettes and settings are stored only in your browser (localStorage / IndexedDB)
+- Page views are counted with [GoatCounter](https://www.goatcounter.com/), which uses no cookies and collects no personal data
+
+### License
+
+Copyright (c) 2026 shoborun. All rights reserved.

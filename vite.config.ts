@@ -20,6 +20,25 @@ function siteVerification(): Plugin {
   };
 }
 
+/**
+ * 閲覧数の統計（GoatCounter。Cookie を使わない）を埋め込む。
+ * 環境変数 GOATCOUNTER_CODE に GoatCounter のコード（例: dot16）か、
+ * https://dot16.goatcounter.com/ のような URL・埋め込みタグ全体を入れる。未設定なら何も出力しない。
+ */
+function goatCounter(): Plugin {
+  const raw = (process.env.GOATCOUNTER_CODE ?? '').trim();
+  const code = (/([a-z0-9-]+)\.goatcounter\.com/i.exec(raw)?.[1] ?? raw).toLowerCase().replace(/[^a-z0-9-]/g, '');
+  return {
+    name: 'dot16-goatcounter',
+    transformIndexHtml(html) {
+      const tag = code
+        ? `<script data-goatcounter="https://${code}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`
+        : '';
+      return html.replace('<!-- goatcounter -->', tag);
+    }
+  };
+}
+
 /** ビルドごとに Service Worker のキャッシュ名を変え、公開後に古いキャッシュが残らないようにする */
 function serviceWorkerVersion(): Plugin {
   let outDir = 'dist';
@@ -41,7 +60,7 @@ function serviceWorkerVersion(): Plugin {
 // base: './' にしておくと、https://shoborun.github.io/dot16-studio/ のようなサブパスでも動作します
 export default defineConfig({
   base: './',
-  plugins: [react(), siteVerification(), serviceWorkerVersion()],
+  plugins: [react(), siteVerification(), goatCounter(), serviceWorkerVersion()],
   build: {
     outDir: 'dist',
     sourcemap: false

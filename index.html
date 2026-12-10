@@ -2,26 +2,28 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dot16 Studio - x16 ピクセルアート エディタ</title>
-    <meta name="description" content="Dot16 Studio は、ブラウザで使える x16 ピクセルアート エディタです。インストールしてオフラインでも。" />
-    <meta name="keywords" content="ピクセルアート,ドット絵,x16,16x16,テクスチャ,エディタ,Minecraft,アイテムアイコン,PWA,簡単,簡易,軽量" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Dot16 Studio - x16 ピクセルアート エディタ｜無料ウェブアプリ</title>
+    <meta name="description" content="Dot16 Studio は、ブラウザで使える無料の x16 ピクセルアート エディタ（ウェブアプリ）です。登録不要・インストール不要で、Windows・Mac・Chromebook・iPad・Android タブレットに対応。インストールしてオフラインでも。" />
+    <meta name="keywords" content="ピクセルアート,ドット絵,ドット絵ツール,ドット絵 作成,x16,16x16,テクスチャ,エディタ,Minecraft,アイテムアイコン,ウェブアプリ,ウェブサイト,オンライン,ブラウザ,無料,登録不要,インストール不要,オフライン,PWA,Windows対応,Mac対応,Chromebook対応,iPad対応,Androidタブレット対応,簡単,簡易,軽量,pixel art editor,online,free,web app" />
     <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://shoborun.github.io/dot16-studio/" />
     <!-- google-site-verification -->
+    <!-- goatcounter -->
 
     <!-- OGP / SNS -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dot16 Studio" />
-    <meta property="og:title" content="Dot16 Studio - x16 ピクセルアート エディタ" />
-    <meta property="og:description" content="ブラウザで使える x16 ピクセルアートエディタ。インストールしてオフラインでも。" />
+    <meta property="og:title" content="Dot16 Studio - x16 ピクセルアート エディタ｜無料ウェブアプリ" />
+    <meta property="og:description" content="ブラウザで使える無料の x16 ピクセルアート エディタ（ウェブアプリ）。登録不要・インストール不要。インストールしてオフラインでも。" />
     <meta property="og:url" content="https://shoborun.github.io/dot16-studio/" />
     <meta property="og:image" content="https://shoborun.github.io/dot16-studio/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="ja_JP" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Dot16 Studio - x16 ピクセルアート エディタ" />
-    <meta name="twitter:description" content="ブラウザで使える x16 ピクセルアート エディタ。" />
+    <meta name="twitter:title" content="Dot16 Studio - x16 ピクセルアート エディタ｜無料ウェブアプリ" />
+    <meta name="twitter:description" content="ブラウザで使える無料の x16 ピクセルアート エディタ（ウェブアプリ）。" />
     <meta name="twitter:image" content="https://shoborun.github.io/dot16-studio/og-image.png" />
 
     <!-- PWA -->
@@ -31,7 +33,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
 
     <!-- 構造化データ -->
@@ -40,13 +42,24 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Dot16 Studio",
+        "alternateName": "Dot16 Studio - x16 ピクセルアート エディタ",
         "url": "https://shoborun.github.io/dot16-studio/",
-        "description": "ブラウザで使える x16 ピクセルアート エディタ。",
+        "description": "ブラウザで使える無料の x16 ピクセルアート エディタ（ウェブアプリ）。登録不要・インストール不要。",
         "applicationCategory": "DesignApplication",
-        "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-        "browserRequirements": "Requires JavaScript. Google Chrome / Microsoft Edge 推奨",
+        "applicationSubCategory": "Pixel Art Editor",
+        "operatingSystem": "Windows, macOS, ChromeOS, Linux, iPadOS, Android",
+        "browserRequirements": "Requires JavaScript. Google Chrome / Microsoft Edge / Safari",
+        "isAccessibleForFree": true,
         "inLanguage": "ja",
         "image": "https://shoborun.github.io/dot16-studio/og-image.png",
+        "featureList": [
+          "x16（16×16）専用のピクセルアート編集",
+          "レイヤー、ミラー描画、均等直線、正方形ペン",
+          "HSV ピッカー、パレット、カラーランプ生成",
+          "グラデーション色彩変更、色相・彩度・明度",
+          "透過 PNG 書き出し、クリップボードへのコピー",
+          "PWA としてインストール、オフライン対応"
+        ],
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
         "author": { "@type": "Person", "name": "shoborun" }
       }
@@ -57,7 +70,7 @@
       <!-- アプリ起動までの間と、検索エンジン向けの説明（起動すると置き換わります） -->
       <main class="boot">
         <h1>Dot16 Studio</h1>
-        <p>ブラウザで使える x16 ピクセルアート エディタです。</p>
+        <p>ブラウザで使える無料の x16 ピクセルアート エディタ（ウェブアプリ）です。登録不要・インストール不要で、すぐに使えます。</p>
         <ul>
           <li>レイヤー（最大 4 枚）・ミラー描画・均等直線・正方形ペン（1〜8px）</li>
           <li>HSV ピッカー・パレット・カラーランプ生成・明度プレビュー</li>
@@ -65,6 +78,7 @@
           <li>プロジェクト（.d16）と透過PNGの上書き保存、クリップボードへのコピー</li>
           <li>インストールしてオフラインでも利用可能（PWA）</li>
         </ul>
+        <p>対応環境: Windows・Mac・Chromebook・iPad・Android タブレット（Chrome / Edge / Safari）。スマートフォンでは簡易表示になります。</p>
         <noscript><p>このアプリを使うには JavaScript を有効にしてください。</p></noscript>
       </main>
     </div>

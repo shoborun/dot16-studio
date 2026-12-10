@@ -17,6 +17,11 @@ export class History<T> {
     this.index = this.stack.length - 1;
   }
 
+  /** 現在の位置のスナップショット（描きかけを取り消すときに使う） */
+  current(): T | null {
+    return this.index >= 0 ? this.cloneFn(this.stack[this.index]) : null;
+  }
+
   get canUndo(): boolean {
     return this.index > 0;
   }

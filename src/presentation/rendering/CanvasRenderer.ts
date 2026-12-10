@@ -11,6 +11,8 @@ export interface GradientOverlay {
   selectedId: number | null;
   start: Point;
   end: Point;
+  /** エリア型で点どうしを結ぶ線（ストップの番号の組） */
+  links: ReadonlyArray<readonly [number, number]>;
 }
 
 export interface CanvasScene {
@@ -176,9 +178,39 @@ export class CanvasRenderer {
       ctx.strokeStyle = selected ? accent : 'rgba(20, 28, 40, 0.6)';
       ctx.stroke();
     };
+    const label = (p: Point, n: number, r: number) => {
+      ctx.font = `700 ${Math.max(9, Math.round(r * 1.05))}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeText(String(n), p[0], p[1] - r - 7 * dpr);
+      ctx.fillStyle = '#22262b';
+      ctx.fillText(String(n), p[0], p[1] - r - 7 * dpr);
+    };
     if (g.mode === 'points') {
       const r = Math.max(5 * dpr, Math.min(14 * dpr, cell * 0.32));
-      for (const s of g.stops) dot(center([s.x, s.y]), s.color, s.id === g.selectedId ? r * 1.2 : r, s.id === g.selectedId);
+      // 点を結んだ面（三角形）の辺
+      ctx.lineWidth = Math.max(1, dpr);
+      ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.strokeStyle = 'rgba(20, 28, 40, 0.55)';
+      ctx.beginPath();
+      for (const [i, j] of g.links) {
+        const a = g.stops[i];
+        const b = g.stops[j];
+        if (!a || !b) continue;
+        const pa = center([a.x, a.y]);
+        const pb = center([b.x, b.y]);
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      g.stops.forEach((s, i) => {
+        const p = center([s.x, s.y]);
+        dot(p, s.color, s.id === g.selectedId ? r * 1.2 : r, s.id === g.selectedId);
+        label(p, i + 1, r);
+      });
     } else if (g.mode === 'linear') {
       const a = center(g.start);
       const b = center(g.end);
@@ -194,7 +226,9 @@ export class CanvasRenderer {
       const r = Math.max(4 * dpr, Math.min(10 * dpr, cell * 0.24));
       g.stops.forEach((s, i) => {
         const t = n === 1 ? 0 : i / (n - 1);
-        dot([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], s.color, r, false);
+        const p: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        dot(p, s.color, r, false);
+        label(p, i + 1, r);
       });
     }
   }

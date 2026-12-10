@@ -113,7 +113,7 @@ const MENUS: MenuDef[] = [
   }
 ];
 
-export function MenuBar() {
+export function MenuBar({ onToggleDrawer }: { onToggleDrawer?: () => void }) {
   const { store, actions, view, shortcuts, document: docService } = useEditor();
   const [open, setOpen] = useState<number | null>(null);
   const barRef = useRef<HTMLElement>(null);
@@ -140,9 +140,12 @@ export function MenuBar() {
   return (
     <header className="topbar" ref={barRef}>
       <div className="topbar-left">
+        <button type="button" className="icon-btn drawer-toggle" title="レイヤー・プレビュー" aria-label="レイヤー・プレビューを開く" onClick={onToggleDrawer}>
+          <Icon name="layers" />
+        </button>
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          <span>Dot16 Studio</span>
+          <img className="brand-mark" src="./icons/gem.png" width={16} height={16} alt="" aria-hidden="true" />
+          <span className="brand-text">Dot16 Studio</span>
         </div>
         <nav className="menubar">
           {MENUS.map((menu, mi) => (

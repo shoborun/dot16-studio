@@ -1,9 +1,10 @@
 import { Color } from '../color/Color';
 import type { PixelMask, Point } from '../geometry/Geometry';
+import { Triangulation, type Segment, type Triangle } from '../geometry/Triangulation';
 import type { PixelBuffer } from '../pixel/PixelBuffer';
 
 /**
- * points    : キャンバス上に置いた色の点の間を滑らかに補間
+ * points    : キャンバス上に置いた点どうしを直線で結んだ面（三角形）の中で補間（エリア型）
  * linear    : 始点→終点の方向に色を並べる
  * luminance : 元の明るさに応じて色を割り当てる（グラデーションマップ）
  */
@@ -33,6 +34,16 @@ interface HueSat {
 
 const GRAY_THRESHOLD = 2;
 
+/** エリア型の補間に使う下準備（点の重複を除き、三角形分割しておく） */
+interface AreaModel {
+  points: Point[];
+  /** 色相は番号順に「近い向き」でつないだ連続値（360 を超えることがある） */
+  colors: HueSat[];
+  triangles: Triangle[];
+  /** 三角形の外側で使う辺（外周、または一直線に並んだ点をつなぐ線） */
+  outline: Segment[];
+}
+
 /**
  * グラデーションによる色彩変更。
  * 元ピクセルの明度(L)はそのまま残し、色相(H)と彩度(S)だけをグラデーションの値に置き換える。
@@ -42,6 +53,7 @@ export class GradientRecolor {
     const out = src.clone();
     if (p.stops.length === 0) return out;
     const stops = p.stops.map(s => GradientRecolor.toHueSat(s.color));
+    const area = p.mode === 'points' ? GradientRecolor.buildArea(p.stops) : null;
 
     // luminance モード用: 対象ピクセルの明度範囲
     let minL = 100;
@@ -57,8 +69,8 @@ export class GradientRecolor {
     GradientRecolor.forTargets(src, mask, (x, y, r, g, b, o) => {
       const [, , l] = Color.rgbToHsl(r, g, b);
       let target: HueSat;
-      if (p.mode === 'points') {
-        target = GradientRecolor.samplePoints(p.stops, stops, x, y);
+      if (area) {
+        target = GradientRecolor.sampleArea(area, [x, y]);
       } else {
         const t = p.mode === 'linear'
           ? GradientRecolor.project(p.start, p.end, x, y)
@@ -82,22 +94,96 @@ export class GradientRecolor {
     return GradientRecolor.mix(stops[i], stops[i + 1], pos - i);
   }
 
-  /** 逆距離加重で点の色を補間（色相は円周上で平均） */
-  static samplePoints(points: readonly GradientStop[], hs: readonly HueSat[], x: number, y: number): HueSat {
-    let sx = 0, sy = 0, ss = 0, sw = 0;
-    for (let i = 0; i < points.length; i++) {
-      const d2 = (points[i].x - x) ** 2 + (points[i].y - y) ** 2;
-      if (d2 === 0) return hs[i];
-      const w = 1 / (d2 * d2); // 距離の 4 乗で、点の近くは点の色がはっきり出る
-      const rad = (hs[i].h * Math.PI) / 180;
-      const chroma = hs[i].s > GRAY_THRESHOLD ? 1 : 0;
-      sx += Math.cos(rad) * w * chroma;
-      sy += Math.sin(rad) * w * chroma;
-      ss += hs[i].s * w;
-      sw += w;
+  /** オーバーレイ表示用: エリア型で点どうしを結ぶ線（ストップ番号の組） */
+  static areaLinks(stops: readonly GradientStop[]): Segment[] {
+    const m = GradientRecolor.buildArea(stops);
+    const links = m.triangles.length > 0 ? Triangulation.edges(m.triangles) : m.outline;
+    // 重複を除いた点の番号 → 元のストップの番号に戻す
+    const index = m.points.map(pt => stops.findIndex(s => s.x === pt[0] && s.y === pt[1]));
+    return links.map(([a, b]) => [index[a], index[b]] as const);
+  }
+
+  private static buildArea(stops: readonly GradientStop[]): AreaModel {
+    // 色相を番号順に連続値へ展開（1→2→3… と近い向きに回る）。無彩色は隣の色の色相を借りる
+    const hs = stops.map(s => GradientRecolor.toHueSat(s.color));
+    const chromatic = hs.map(c => c.s > GRAY_THRESHOLD);
+    const firstChroma = chromatic.indexOf(true);
+    let prev = firstChroma >= 0 ? hs[firstChroma].h : 0;
+    const unwrapped = hs.map((c, i) => {
+      if (!chromatic[i]) return prev;
+      let d = c.h - (((prev % 360) + 360) % 360);
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      prev = prev + d;
+      return prev;
+    });
+    // 同じ位置に置かれた点は先に置いたものを使う
+    const points: Point[] = [];
+    const colors: HueSat[] = [];
+    stops.forEach((s, i) => {
+      if (points.some(p => p[0] === s.x && p[1] === s.y)) return;
+      points.push([s.x, s.y]);
+      colors.push({ h: unwrapped[i], s: hs[i].s });
+    });
+    const triangles = Triangulation.delaunay(points);
+    let outline: Segment[];
+    if (triangles.length > 0) {
+      outline = Triangulation.boundary(triangles);
+    } else {
+      // 2 点、または一直線に並んだ点: 並び順につないだ折れ線
+      const [a, b] = GradientRecolor.farthestPair(points);
+      const dx = points[b][0] - points[a][0];
+      const dy = points[b][1] - points[a][1];
+      const order = points.map((_, i) => i)
+        .sort((i, j) => (points[i][0] * dx + points[i][1] * dy) - (points[j][0] * dx + points[j][1] * dy));
+      outline = order.slice(1).map((v, i) => [order[i], v] as const);
     }
-    const h = ((Math.atan2(sy, sx) * 180) / Math.PI + 360) % 360;
-    return { h, s: ss / sw };
+    return { points, colors, triangles, outline };
+  }
+
+  /** 三角形の中は重心座標で、外側は最も近い辺の上で補間する */
+  private static sampleArea(m: AreaModel, p: Point): HueSat {
+    if (m.points.length === 1) return GradientRecolor.normalize(m.colors[0]);
+    for (const t of m.triangles) {
+      const w = Triangulation.barycentric(p, m.points[t.a], m.points[t.b], m.points[t.c]);
+      if (w && w[0] >= -1e-9 && w[1] >= -1e-9 && w[2] >= -1e-9) {
+        return GradientRecolor.blend([m.colors[t.a], m.colors[t.b], m.colors[t.c]], w);
+      }
+    }
+    let best: { seg: Segment; t: number; d2: number } | null = null;
+    for (const seg of m.outline) {
+      const r = Triangulation.closestOnSegment(p, m.points[seg[0]], m.points[seg[1]]);
+      if (!best || r.d2 < best.d2) best = { seg, ...r };
+    }
+    return best
+      ? GradientRecolor.blend([m.colors[best.seg[0]], m.colors[best.seg[1]]], [1 - best.t, best.t])
+      : GradientRecolor.normalize(m.colors[0]);
+  }
+
+  /** 展開済みの色相・彩度を重みで線形に混ぜる（三角形の中・辺の上で連続） */
+  private static blend(cs: readonly HueSat[], w: readonly number[]): HueSat {
+    let h = 0, sat = 0;
+    cs.forEach((c, i) => {
+      h += c.h * w[i];
+      sat += c.s * w[i];
+    });
+    return GradientRecolor.normalize({ h, s: sat });
+  }
+
+  private static normalize(c: HueSat): HueSat {
+    return { h: ((c.h % 360) + 360) % 360, s: Math.max(0, Math.min(100, c.s)) };
+  }
+
+  private static farthestPair(points: readonly Point[]): [number, number] {
+    let best: [number, number] = [0, points.length - 1];
+    let bd = -1;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const d = (points[i][0] - points[j][0]) ** 2 + (points[i][1] - points[j][1]) ** 2;
+        if (d > bd) { bd = d; best = [i, j]; }
+      }
+    }
+    return best;
   }
 
   /** 線分 start→end 上への射影位置（0-1） */

@@ -52,6 +52,8 @@ const P: Record<string, ReactElement> = {
   move: <path d="M6 3v15l4-4 3 7 2.5-1-3-7H18Z" />,
   rotateCW: <><path d="M20 12a8 8 0 1 1-3-6.2" /><path d="M20 4v5h-5" /></>,
   rotateCCW: <><path d="M4 12a8 8 0 1 0 3-6.2" /><path d="M4 4v5h5" /></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></>,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   swap: <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
   fit: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   checker: <><rect x="4" y="4" width="16" height="16" /><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor" /></>,

@@ -7,7 +7,7 @@ import { Icon } from '../icons';
 const STOP_MIME = 'application/x-dot16-stop-index';
 
 const MODES: Array<{ mode: GradientMode; label: string; hint: string }> = [
-  { mode: 'points', label: '点で補間', hint: 'クリックで点を追加、ドラッグで移動' },
+  { mode: 'points', label: 'エリア', hint: 'クリックで点を追加、ドラッグで移動。点を結んだ面の中で色がつながります' },
   { mode: 'linear', label: '直線方向', hint: 'ドラッグで方向を指定' },
   { mode: 'luminance', label: '明るさ', hint: '暗い部分 → 明るい部分の順に割り当て' }
 ];
@@ -20,6 +20,7 @@ export function GradientEditor() {
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const mode = MODES.find(m => m.mode === g.mode)!;
   const ordered = g.mode !== 'points';
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
 
   const onDragOver = (e: DragEvent, i: number) => {
     if (hasType(e, STOP_MIME) || hasType(e, DND.color)) {
@@ -33,6 +34,7 @@ export function GradientEditor() {
     setDropIndex(null);
     const color = e.dataTransfer.getData(DND.color);
     const from = e.dataTransfer.getData(STOP_MIME);
+    setDragFrom(null);
     if (from !== '') adjust.moveStopOrder(Number(from), i);
     else if (color) adjust.setStopColor(id, color);
   };
@@ -63,27 +65,26 @@ export function GradientEditor() {
         {g.stops.map((s, i) => (
           <div
             key={s.id}
-            className={'stop-swatch' + (s.id === g.selectedId ? ' selected' : '') + (dropIndex === i ? ' drop' : '')}
+            className={'stop-swatch' + (s.id === g.selectedId ? ' selected' : '') + (dropIndex === i && dragFrom !== i ? ' drop' : '') + (dragFrom === i ? ' dragging' : '')}
             style={{ background: s.color }}
-            title={`${s.color.toUpperCase()}${ordered ? '（ドラッグで並べ替え）' : ''} / パレットの色をドロップで変更`}
-            draggable={ordered}
-            onDragStart={e => { e.dataTransfer.setData(STOP_MIME, String(i)); e.dataTransfer.effectAllowed = 'move'; }}
+            title={`${i + 1}: ${s.color.toUpperCase()}（ドラッグで順番を入れ替え / パレットの色をドロップで変更）`}
+            draggable
+            onDragStart={e => { e.dataTransfer.setData(STOP_MIME, String(i)); e.dataTransfer.effectAllowed = 'move'; setDragFrom(i); }}
+            onDragEnd={() => { setDragFrom(null); setDropIndex(null); }}
             onDragOver={e => onDragOver(e, i)}
             onDragLeave={() => setDropIndex(null)}
             onDrop={e => onDrop(e, i, s.id)}
             onClick={() => adjust.selectStop(s.id === g.selectedId ? null : s.id)}
           >
-            {g.mode === 'points' && <span className="stop-index">{i + 1}</span>}
+            <span className="stop-index">{i + 1}</span>
           </div>
         ))}
         <button type="button" className="stop-add" title="現在の色を追加" onClick={() => adjust.addStop(store.color)}>
           <Icon name="plus" size={12} />
         </button>
-        {ordered && (
-          <button type="button" className="icon-btn" title="色の順序を反転" onClick={() => adjust.reverseStops()}>
-            <Icon name="swap" size={12} />
-          </button>
-        )}
+        <button type="button" className="icon-btn" title="色の順番を反転" onClick={() => adjust.reverseStops()}>
+          <Icon name="swap" size={12} />
+        </button>
       </div>
 
       {selected ? (

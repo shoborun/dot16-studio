@@ -35,6 +35,8 @@ jobs:
         env:
           # Settings → Secrets and variables → Actions → Variables に登録した確認コード
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          # GoatCounter のコード（閲覧数の統計。未設定なら統計なし）
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
 
       - uses: actions/configure-pages@v5
 
