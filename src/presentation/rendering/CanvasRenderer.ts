@@ -2,6 +2,7 @@ import { GRID } from '../../domain/constants';
 import { Color } from '../../domain/color/Color';
 import { ShapeGeometry, type Symmetry } from '../../domain/drawing/ShapeGeometry';
 import type { Point, PixelMask, Rect } from '../../domain/geometry/Geometry';
+import type { OutlineSegment } from '../../domain/geometry/Selection';
 import type { PixelBuffer } from '../../domain/pixel/PixelBuffer';
 import { PixelPainter } from './PixelPainter';
 
@@ -21,8 +22,9 @@ export interface CanvasScene {
   previewColor: string;
   symmetry: Symmetry;
   mask: PixelMask;
-  selection: Rect | null;
-  floating: Rect | null;
+  /** 選択範囲・移動中の画像の輪郭（複数の範囲や任意の形に対応） */
+  selection: readonly OutlineSegment[] | null;
+  floating: readonly OutlineSegment[] | null;
   showGrid: boolean;
   showGuide: boolean;
   accent: string;
@@ -145,21 +147,33 @@ export class CanvasRenderer {
     return pattern;
   }
 
-  private ants(ctx: CanvasRenderingContext2D, r: Rect, cell: number, dpr: number, color: string, dash: number[]): void {
+  /** 輪郭の線分に沿って点線（白の下地＋アクセント色の破線） */
+  private ants(ctx: CanvasRenderingContext2D, segs: readonly OutlineSegment[], cell: number, dpr: number, color: string, dash: number[]): void {
+    if (segs.length === 0) return;
     const lw = Math.max(1, Math.round(1.5 * dpr));
-    const x = r.x * cell + lw / 2;
-    const y = r.y * cell + lw / 2;
-    const w = r.w * cell - lw;
-    const h = r.h * cell - lw;
+    const size = cell * GRID;
+    // 絵の端の線が半分切れないよう、内側に寄せる
+    const pos = (v: number) => Math.min(size - lw / 2, Math.max(lw / 2, v * cell));
+    const path = () => {
+      ctx.beginPath();
+      for (const [x0, y0, x1, y1] of segs) {
+        ctx.moveTo(pos(x0), pos(y0));
+        ctx.lineTo(pos(x1), pos(y1));
+      }
+    };
     ctx.lineWidth = lw;
+    ctx.lineCap = 'square';
     ctx.setLineDash([]);
     ctx.strokeStyle = '#ffffff';
-    ctx.strokeRect(x, y, w, h);
+    path();
+    ctx.stroke();
     ctx.strokeStyle = color;
     ctx.setLineDash(dash.map(d => d * dpr));
     ctx.lineDashOffset = -this.march * dpr;
-    ctx.strokeRect(x, y, w, h);
+    path();
+    ctx.stroke();
     ctx.setLineDash([]);
+    ctx.lineCap = 'butt';
   }
 
   private gradientOverlay(ctx: CanvasRenderingContext2D, g: GradientOverlay, cell: number, dpr: number, accent: string): void {

@@ -62,6 +62,8 @@ export interface FloatingPaste {
   x: number;
   y: number;
   buffer: PixelBuffer;
+  /** 選ばれている形（buffer と同じ大きさ。alpha > 0 が範囲内）。複数範囲の輪郭表示と確定後の選択に使う */
+  shape: PixelBuffer;
   /** 選択範囲から持ち上げた場合の元の位置（取り消し時に戻す） */
   origin: { x: number; y: number } | null;
 }

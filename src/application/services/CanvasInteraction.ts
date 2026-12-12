@@ -2,10 +2,19 @@ import { Color, type Rgba } from '../../domain/color/Color';
 import { FloodFill } from '../../domain/drawing/FloodFill';
 import { ShapeGeometry } from '../../domain/drawing/ShapeGeometry';
 import { Rects, type Point, type Rect } from '../../domain/geometry/Geometry';
+import { Selection } from '../../domain/geometry/Selection';
 import type { EditorStore } from '../EditorStore';
 import type { Notifier } from '../Notifier';
 import type { AdjustmentService } from './AdjustmentService';
 import type { ClipboardService } from './ClipboardService';
+
+/** 範囲選択の修飾キー: Shift で追加、Ctrl で取り除き */
+export interface SelectModifiers {
+  add: boolean;
+  subtract: boolean;
+}
+
+const NO_MODIFIERS: SelectModifiers = { add: false, subtract: false };
 
 type PointerMode = 'draw' | 'line' | 'select' | 'float' | 'eyedrop' | 'gradient';
 
@@ -18,6 +27,9 @@ export class CanvasInteraction {
   private last: Point = [0, 0];
   private floatOffset: Point = [0, 0];
   private moved = false;
+  /** 範囲選択を始めたときの選択範囲と、その操作の種類 */
+  private selectBase: Selection | null = null;
+  private selectOp: 'replace' | 'add' | 'subtract' = 'replace';
 
   constructor(
     private readonly store: EditorStore,
@@ -32,10 +44,7 @@ export class CanvasInteraction {
 
   /** マウスツールで、この位置をつかむと移動になるか（カーソル表示用） */
   isGrabbable(p: Point | null): boolean {
-    const s = this.store;
-    if (!p || s.tool !== 'move') return false;
-    const r = this.floatingRect() ?? s.selection;
-    return !!r && Rects.contains(r, p[0], p[1]);
+    return this.store.tool === 'move' && this.hasSelectionAt(p);
   }
 
   hover(p: Point | null): void {
@@ -46,7 +55,7 @@ export class CanvasInteraction {
   }
 
   /** outside=true は絵の外から押し始めた場合（座標は端に寄せた値） */
-  pointerDown(p: Point, outside = false): void {
+  pointerDown(p: Point, outside = false, mods: SelectModifiers = NO_MODIFIERS): void {
     const s = this.store;
     this.start = p;
     this.last = p;
@@ -66,7 +75,7 @@ export class CanvasInteraction {
     }
 
     if (s.tool === 'move') {
-      this.moveToolDown(p, outside);
+      this.moveToolDown(p, outside, mods);
       return;
     }
     if (outside) return;
@@ -123,10 +132,12 @@ export class CanvasInteraction {
         s.statusExtra = res.info;
         break;
       }
-      case 'select':
-        s.selection = Rects.fromCorners(this.start, p);
-        s.statusExtra = `選択 ${s.selection.w}×${s.selection.h}`;
+      case 'select': {
+        const r = Rects.fromCorners(this.start, p);
+        s.selection = this.combine(r);
+        s.statusExtra = `${this.selectOp === 'subtract' ? '除外' : this.selectOp === 'add' ? '追加' : '選択'} ${r.w}×${r.h}`;
         break;
+      }
     }
     s.notify();
   }
@@ -152,8 +163,10 @@ export class CanvasInteraction {
         }
         break;
       case 'select':
-        // ドラッグせずにクリックしただけなら選択解除
-        if (!this.moved) s.selection = null;
+        // ドラッグせずにクリックしただけなら選択解除（Shift / Ctrl のときはそのまま）
+        // Shift / Ctrl＋クリックだけなら元の選択範囲のまま（ダブルクリックでの追加に備える）
+        if (!this.moved) s.selection = this.selectOp === 'replace' ? null : this.selectBase;
+        this.selectBase = null;
         s.statusExtra = '';
         s.notify();
         break;
@@ -191,16 +204,17 @@ export class CanvasInteraction {
   }
 
   /** ダブルクリック: マウスツールではつながった同じ色の範囲を選択 */
-  doubleClick(p: Point): void {
+  doubleClick(p: Point, add = false): void {
     if (this.store.tool !== 'move' || this.store.adjustPanel === 'gradient') return;
-    this.clipboard.selectRegion(p);
+    this.clipboard.selectRegion(p, add);
   }
 
   /** この位置で右クリックしたら選択範囲メニューを出すか */
   hasSelectionAt(p: Point | null): boolean {
     if (!p) return false;
-    const r = this.floatingRect() ?? this.store.selection;
-    return !!r && Rects.contains(r, p[0], p[1]);
+    const f = this.store.floating;
+    if (f) return f.shape.alpha(p[0] - f.x, p[1] - f.y) > 0;
+    return !!this.store.selection?.has(p[0], p[1]);
   }
 
   /** 右クリック（選択範囲の外）: 移動中の画像を確定して選択解除 */
@@ -222,38 +236,46 @@ export class CanvasInteraction {
     this.fillAt(p, s.color);
   }
 
-  private moveToolDown(p: Point, outside: boolean): void {
+  private moveToolDown(p: Point, outside: boolean, mods: SelectModifiers): void {
     const s = this.store;
-    const fr = this.floatingRect();
-    // 移動中の画像をつかむ
-    if (!outside && fr && Rects.contains(fr, p[0], p[1])) {
+    const modified = mods.add || mods.subtract;
+    // 移動中の画像をつかむ（複数範囲はまとめて動く）
+    if (!modified && !outside && this.hasSelectionAt(p) && s.floating) {
       this.grab(p);
       return;
     }
-    this.clipboard.commitFloating();
+    // Shift / Ctrl のときは、移動中の画像を確定して形を選択範囲に戻してから足し引きする
+    if (modified) this.clipboard.commitKeepingSelection();
+    else this.clipboard.commitFloating();
     this.adjust.applyIfOpen();
     // 選択範囲をつかむ → 中身を持ち上げて移動
-    if (!outside && s.selection && Rects.contains(s.selection, p[0], p[1]) && this.clipboard.liftSelection()) {
+    if (!modified && !outside && this.hasSelectionAt(p) && this.clipboard.liftSelection()) {
       this.grab(p);
       s.notify();
       return;
     }
-    // 新しく範囲選択
+    // 範囲選択（新規 / 追加 / 取り除き）
     if (s.document.isEmpty) return;
     this.mode = 'select';
-    s.selection = Rects.fromCorners(p, p);
+    this.selectBase = s.selection;
+    this.selectOp = mods.subtract ? 'subtract' : mods.add ? 'add' : 'replace';
+    s.selection = this.combine(Rects.fromCorners(p, p));
     s.notify();
+  }
+
+  /** ドラッグ中の矩形を、始めたときの選択範囲と組み合わせる */
+  private combine(r: Rect): Selection | null {
+    const rect = Selection.rect(r);
+    const base = this.selectBase;
+    if (this.selectOp === 'add') return base ? base.union(rect) : rect;
+    if (this.selectOp === 'subtract') return base ? base.subtract(rect).orNull() : null;
+    return rect;
   }
 
   private grab(p: Point): void {
     const f = this.store.floating!;
     this.mode = 'float';
     this.floatOffset = [p[0] - f.x, p[1] - f.y];
-  }
-
-  private floatingRect(): Rect | null {
-    const f = this.store.floating;
-    return f ? { x: f.x, y: f.y, w: f.buffer.width, h: f.buffer.height } : null;
   }
 
   private fillAt(p: Point, hex: string): void {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEve
 import { GradientRecolor } from '../../domain/adjust/GradientRecolor';
 import { GRID } from '../../domain/constants';
 import type { Point } from '../../domain/geometry/Geometry';
+import { Selection } from '../../domain/geometry/Selection';
 import { DND, hasType } from '../dnd';
 import { useEditor } from '../EditorContext';
 import { Icon } from '../icons';
@@ -81,8 +82,8 @@ export function CanvasStage() {
       previewColor: store.color,
       symmetry: store.symmetry,
       mask: store.selectionMask,
-      selection: store.selection,
-      floating: f ? { x: f.x, y: f.y, w: f.buffer.width, h: f.buffer.height } : null,
+      selection: store.selection ? store.selection.outline() : null,
+      floating: f ? Selection.outlineOf((x, y) => f.shape.alpha(x, y) > 0, f.x, f.y, f.buffer.width, f.buffer.height) : null,
       showGrid: store.view.showGrid,
       showGuide: store.view.showGuide,
       accent: cssVar('--accent', '#555555'),
@@ -190,7 +191,10 @@ export function CanvasStage() {
         }, 550)
       };
     }
-    interaction.pointerDown(inside ?? cellOf(e.clientX, e.clientY, true)!, !inside);
+    interaction.pointerDown(inside ?? cellOf(e.clientX, e.clientY, true)!, !inside, {
+      add: e.shiftKey,
+      subtract: e.ctrlKey || e.metaKey
+    });
   };
 
   const onPointerMove = (e: RPointerEvent<HTMLCanvasElement>) => {
@@ -315,7 +319,7 @@ export function CanvasStage() {
             }}
             onDoubleClick={e => {
               const p = cellOf(e.clientX, e.clientY, false);
-              if (p) interaction.doubleClick(p);
+              if (p) interaction.doubleClick(p, e.shiftKey);
             }}
           />
         )}

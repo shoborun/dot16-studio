@@ -31,7 +31,7 @@ Dot16 Studio は、16×16 のドット絵（ピクセルアート）を描くた
 | | |
 | --- | --- |
 | 描画 | ペン（1〜8px の正方形）・消しゴム・バケツ・スポイト・均等直線（段差がそろった斜め線）・左右/上下ミラー |
-| 選択 | マウスツールでドラッグして範囲選択 → そのままドラッグで移動。反転・90° 回転・コピー・切り取り |
+| 選択 | マウスツールでドラッグして範囲選択 → そのままドラッグで移動。Shift＋ドラッグで範囲を追加、Ctrl＋ドラッグで取り除き。ダブルクリックでつながった同じ色を選択（Shift で追加）。複数の範囲はまとめて移動・反転・90° 回転・コピー・切り取り |
 | レイヤー | 最大 4 枚。名前の変更、ドラッグで並べ替え、不透明度、下と結合 |
 | 色 | HSV ピッカー、パレット（プリセット・画像から抽出・使った色を自動追加）、使用色の履歴 |
 | カラーランプ | 1 色から、影は青寄り・ハイライトは黄寄りに色相をずらした段階色を作成 |
@@ -106,7 +106,7 @@ It is built for small pieces such as item icons and block textures, so you can f
 | | |
 | --- | --- |
 | Drawing | Pen (1–8 px square), eraser, bucket, eyedropper, even-step line, horizontal/vertical mirroring |
-| Selection | Drag with the mouse tool to select, then drag to move. Flip, rotate 90°, copy, cut |
+| Selection | Drag with the mouse tool to select, then drag to move. Shift+drag adds, Ctrl+drag subtracts. Double-click selects connected same-color pixels (Shift to add). Multiple regions move, flip, rotate 90°, copy and cut together |
 | Layers | Up to 4. Rename, drag to reorder, opacity, merge down |
 | Color | HSV picker, palettes (presets, extract from image, auto-add used colors), recent colors |
 | Color ramp | Build shades from one color — shadows shift toward blue, highlights toward yellow |

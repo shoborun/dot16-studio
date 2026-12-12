@@ -1,9 +1,9 @@
 import { GRID } from '../../domain/constants';
-import type { Rect } from '../../domain/geometry/Geometry';
 import type { EditorStore } from '../EditorStore';
 import type { Notifier } from '../Notifier';
 import type { ImageClipboard, ImageRasterizer, ProjectFiles, SaveKind, SaveResult } from '../ports';
 import type { SaveDialogMode } from '../types';
+import { ClipboardShapes } from './ClipboardService';
 import type { ProjectService } from './ProjectService';
 
 export interface SaveRequest {
@@ -119,14 +119,20 @@ export class SaveService {
     await this.writeClipboard(await this.rasterizer.encodePng(this.store.document.flatten(), QUICK_IMAGE_SIZE), '画像');
   }
 
-  /** 選択範囲（または移動中の画像）を等倍の PNG としてクリップボードへ */
+  /** 選択範囲（または移動中の画像）を等倍の PNG としてクリップボードへ。範囲のすき間は透明 */
   async copySelectionImage(): Promise<void> {
     const s = this.store;
     const f = s.floating;
-    const area: Rect | null = f ? { x: f.x, y: f.y, w: f.buffer.width, h: f.buffer.height } : s.selection;
-    if (!area) return;
-    const crop = s.document.flatten(f ? { buffer: f.buffer, x: f.x, y: f.y } : null).crop(area);
-    await this.writeClipboard(await this.rasterizer.encodePngNative(crop), '選択範囲');
+    const composite = s.document.flatten(f ? { buffer: f.buffer, x: f.x, y: f.y } : null);
+    let image;
+    if (f) {
+      image = ClipboardShapes.maskByShape(composite.crop({ x: f.x, y: f.y, w: f.buffer.width, h: f.buffer.height }), f.shape);
+    } else {
+      const area = s.selection?.bounds();
+      if (!s.selection || !area) return;
+      image = ClipboardShapes.maskByShape(composite.crop(area), ClipboardShapes.shapeOf(s.selection, area));
+    }
+    await this.writeClipboard(await this.rasterizer.encodePngNative(image), '選択範囲');
   }
 
   private async writeClipboard(png: Blob, label: string): Promise<void> {

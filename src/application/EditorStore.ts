@@ -4,7 +4,8 @@ export const MAX_PEN_SIZE = 8;
 import { Color } from '../domain/color/Color';
 import { PixelDocument } from '../domain/document/PixelDocument';
 import type { Symmetry } from '../domain/drawing/ShapeGeometry';
-import { Rects, type PixelMask, type Point, type Rect } from '../domain/geometry/Geometry';
+import { ALL_PIXELS, type PixelMask, type Point } from '../domain/geometry/Geometry';
+import type { Selection } from '../domain/geometry/Selection';
 import { Palette } from '../domain/palette/Palette';
 import type { PixelBuffer } from '../domain/pixel/PixelBuffer';
 import { History } from './History';
@@ -42,9 +43,11 @@ export class EditorStore extends Observable {
   recentColors: string[] = [];
   shortcuts: Record<string, string> = {};
 
-  selection: Rect | null = null;
+  /** 選択範囲（ピクセル単位。複数の範囲を含められる）。null は選択なし */
+  selection: Selection | null = null;
   floating: FloatingPaste | null = null;
-  clipboard: PixelBuffer | null = null;
+  /** コピーした画像と、その形（複数範囲のすき間は形の外） */
+  clipboard: { buffer: PixelBuffer; shape: PixelBuffer } | null = null;
   shapePreview: Point[] | null = null;
 
   cursor: Point | null = null;
@@ -61,7 +64,7 @@ export class EditorStore extends Observable {
   }
 
   get selectionMask(): PixelMask {
-    return Rects.toMask(this.selection);
+    return this.selection ? this.selection.toMask() : ALL_PIXELS;
   }
 
   get toolLabel(): string {

@@ -1,12 +1,35 @@
 import { GRID } from '../../domain/constants';
 import { FloodFill } from '../../domain/drawing/FloodFill';
+import type { Point, Rect } from '../../domain/geometry/Geometry';
+import { Selection } from '../../domain/geometry/Selection';
+import { PixelBuffer } from '../../domain/pixel/PixelBuffer';
 import { PixelTransform } from '../../domain/pixel/PixelTransform';
-import { Rects, type Point } from '../../domain/geometry/Geometry';
 import type { EditorStore } from '../EditorStore';
 import type { Notifier } from '../Notifier';
 
+/** 範囲の矩形ぶんのバッファで、選択されている所だけ alpha 255 の形 */
+function shapeOf(sel: Selection, area: Rect): PixelBuffer {
+  const shape = new PixelBuffer(area.w, area.h);
+  for (let y = 0; y < area.h; y++) {
+    for (let x = 0; x < area.w; x++) {
+      if (sel.has(area.x + x, area.y + y)) shape.set(x, y, [255, 255, 255, 255]);
+    }
+  }
+  return shape;
+}
+
+/** 形の外側を透明にする */
+function maskByShape(buf: PixelBuffer, shape: PixelBuffer): PixelBuffer {
+  const out = buf.clone();
+  for (let y = 0; y < out.height; y++) {
+    for (let x = 0; x < out.width; x++) if (shape.alpha(x, y) === 0) out.set(x, y, [0, 0, 0, 0]);
+  }
+  return out;
+}
+
 /**
  * 選択範囲・コピー/貼り付け・フローティング（持ち上げて移動中の画像）の管理。
+ * 選択範囲はピクセル単位で、複数の範囲を含められる。
  * 選択範囲を動かすと中身がフローティングになり、確定するまで元の位置は空く。
  */
 export class ClipboardService {
@@ -16,13 +39,16 @@ export class ClipboardService {
     const s = this.store;
     // 移動中の画像があれば確定し、その範囲を対象にする
     this.commitKeepingSelection();
-    const area = s.selection ?? Rects.full();
     const layer = s.document.activeLayer;
     if (!layer) return;
-    s.clipboard = layer.pixels.crop(area);
+    const sel = s.selection ?? Selection.full();
+    const area = sel.bounds();
+    if (!area) return;
+    const shape = shapeOf(sel, area);
+    s.clipboard = { buffer: maskByShape(layer.pixels.crop(area), shape), shape };
     if (cut) {
       const next = layer.pixels.clone();
-      next.clear(Rects.toMask(area));
+      next.clear(sel.toMask());
       layer.pixels = next;
       s.commit();
       this.notifier.show('切り取りました');
@@ -44,9 +70,10 @@ export class ClipboardService {
     this.commitFloating();
     const cb = s.clipboard;
     s.floating = {
-      x: Math.floor((GRID - cb.width) / 2),
-      y: Math.floor((GRID - cb.height) / 2),
-      buffer: cb.clone(),
+      x: Math.floor((GRID - cb.buffer.width) / 2),
+      y: Math.floor((GRID - cb.buffer.height) / 2),
+      buffer: cb.buffer.clone(),
+      shape: cb.shape.clone(),
       origin: null
     };
     s.selection = null;
@@ -54,17 +81,19 @@ export class ClipboardService {
     s.notify();
   }
 
-  /** 選択範囲の中身をアクティブレイヤーから持ち上げてフローティングにする */
+  /** 選択範囲の中身をアクティブレイヤーから持ち上げてフローティングにする（複数範囲はまとめて） */
   liftSelection(): boolean {
     const s = this.store;
     const sel = s.selection;
     const layer = s.document.activeLayer;
-    if (!sel || !layer || s.floating) return false;
-    const buffer = layer.pixels.crop(sel);
+    const area = sel?.bounds();
+    if (!sel || !area || !layer || s.floating) return false;
+    const shape = shapeOf(sel, area);
+    const buffer = maskByShape(layer.pixels.crop(area), shape);
     const next = layer.pixels.clone();
-    next.clear(Rects.toMask(sel));
+    next.clear(sel.toMask());
     layer.pixels = next;
-    s.floating = { x: sel.x, y: sel.y, buffer, origin: { x: sel.x, y: sel.y } };
+    s.floating = { x: area.x, y: area.y, buffer, shape, origin: { x: area.x, y: area.y } };
     s.selection = null;
     return true;
   }
@@ -85,7 +114,7 @@ export class ClipboardService {
     else s.notify();
   }
 
-  /** フローティングを取り消す。持ち上げたものは元の位置に戻す */
+  /** フローティングを取り消す。持ち上げたものは元の位置に戻し、元の選択範囲も戻す */
   cancelFloating(): void {
     const s = this.store;
     const f = s.floating;
@@ -95,7 +124,7 @@ export class ClipboardService {
       const next = layer.pixels.clone();
       next.stamp(f.buffer, f.origin.x, f.origin.y);
       layer.pixels = next;
-      s.selection = { x: f.origin.x, y: f.origin.y, w: f.buffer.width, h: f.buffer.height };
+      s.selection = this.selectionFromShape(f.shape, f.origin.x, f.origin.y);
     }
     s.floating = null;
     s.notify();
@@ -117,15 +146,18 @@ export class ClipboardService {
     return true;
   }
 
-  /** 選択範囲の中身だけを反転・回転（持ち上げた状態になり、確定するまで動かせる） */
+  /** 選択範囲の中身だけを反転・回転（複数範囲は全体を 1 つの塊として扱う） */
   transformSelection(kind: 'flipH' | 'flipV' | 'rotateCW' | 'rotateCCW'): void {
     if (!this.store.floating && !this.liftSelection()) return;
     const f = this.store.floating!;
     if (kind === 'flipH' || kind === 'flipV') {
       f.buffer = PixelTransform.flip(f.buffer, kind === 'flipH');
+      f.shape = PixelTransform.flip(f.shape, kind === 'flipH');
     } else {
       const { width: w, height: h } = f.buffer;
-      f.buffer = PixelTransform.rotate90(f.buffer, kind === 'rotateCW');
+      const cw = kind === 'rotateCW';
+      f.buffer = PixelTransform.rotate90(f.buffer, cw);
+      f.shape = PixelTransform.rotate90(f.shape, cw);
       // 中心を保つ
       f.x += Math.floor((w - h) / 2);
       f.y += Math.floor((h - w) / 2);
@@ -133,33 +165,32 @@ export class ClipboardService {
     this.store.notify();
   }
 
-  /** 移動中の画像を確定し、その範囲を選択範囲として残す（色調補正を範囲にかける前など） */
+  /** 移動中の画像を確定し、その形を選択範囲として残す（色調補正を範囲にかける前など） */
   commitKeepingSelection(): void {
     const f = this.store.floating;
     if (!f) return;
-    const rect = { x: f.x, y: f.y, w: f.buffer.width, h: f.buffer.height };
+    const sel = this.selectionFromShape(f.shape, f.x, f.y);
     this.commitFloating();
-    const x0 = Math.max(0, rect.x);
-    const y0 = Math.max(0, rect.y);
-    const x1 = Math.min(GRID, rect.x + rect.w);
-    const y1 = Math.min(GRID, rect.y + rect.h);
-    this.store.selection = x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+    this.store.selection = sel;
     this.store.notify();
   }
 
   selectAll(): void {
     this.commitFloating();
     if (this.store.document.isEmpty) return;
-    this.store.selection = Rects.full();
+    this.store.selection = Selection.full();
     this.store.notify();
   }
 
-  /** つながった同じ色の部分を囲む範囲を選択 */
-  selectRegion(p: Point): void {
-    this.commitFloating();
+  /** つながった同じ色の部分を選択。add=true なら今の選択範囲に追加 */
+  selectRegion(p: Point, add = false): void {
+    this.commitKeepingSelection();
     const layer = this.store.document.activeLayer;
     if (!layer) return;
-    this.store.selection = FloodFill.regionBounds(layer.pixels, p[0], p[1]);
+    const region = FloodFill.region(layer.pixels, p[0], p[1]);
+    if (!region) return;
+    const cur = this.store.selection;
+    this.store.selection = add && cur ? cur.union(region) : region;
     this.store.notify();
   }
 
@@ -176,7 +207,7 @@ export class ClipboardService {
     const layer = s.document.activeLayer;
     if (!s.selection || !layer) return;
     const next = layer.pixels.clone();
-    next.clear(Rects.toMask(s.selection));
+    next.clear(s.selection.toMask());
     layer.pixels = next;
     s.commit();
   }
@@ -188,4 +219,12 @@ export class ClipboardService {
       this.store.notify();
     }
   }
+
+  /** フローティングの形（左上が ox, oy）をキャンバス上の選択範囲に変換（はみ出しは切り捨て） */
+  private selectionFromShape(shape: PixelBuffer, ox: number, oy: number): Selection | null {
+    return Selection.fromPredicate((x, y) => shape.alpha(x - ox, y - oy) > 0).orNull();
+  }
 }
+
+/** ClipboardService 外でも使う: 選択の形と、形の外を透明にする処理 */
+export const ClipboardShapes = { shapeOf, maskByShape };
