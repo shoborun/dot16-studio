@@ -164,8 +164,8 @@ export class CanvasInteraction {
         break;
       case 'select':
         // ドラッグせずにクリックしただけなら選択解除（Shift / Ctrl のときはそのまま）
-        // Shift / Ctrl＋クリックだけなら元の選択範囲のまま（ダブルクリックでの追加に備える）
-        if (!this.moved) s.selection = this.selectOp === 'replace' ? null : this.selectBase;
+        // ドラッグせずにクリックしただけなら選択解除。Shift / Ctrl＋クリックはその 1 マスを追加 / 取り除き
+        if (!this.moved && this.selectOp === 'replace') s.selection = null;
         this.selectBase = null;
         s.statusExtra = '';
         s.notify();
